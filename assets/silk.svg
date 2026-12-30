@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="base" x2="1" y2=".25">
+  <stop stop-color="#ecf5ff"/><stop offset=".38" stop-color="#d6eaff"/><stop offset=".62" stop-color="#96c3ff"/><stop offset=".92" stop-color="#4b8ced"/><stop offset="1" stop-color="#8ec9ff"/>
+ </linearGradient>
+ <linearGradient id="sheet" x1=".25" y1=".05" x2=".62" y2=".9">
+  <stop stop-color="#478fff"/><stop offset=".4" stop-color="#bbdeff"/><stop offset=".75" stop-color="#effaff"/><stop offset=".97" stop-color="#fff"/>
+ </linearGradient>
+ <linearGradient id="rim" x1=".15" y1=".55" x2=".94" y2=".36">
+  <stop stop-color="#ebf8ff" stop-opacity=".05"/><stop offset=".48" stop-color="#f4fcff"/><stop offset=".78" stop-color="#4998ff"/><stop offset="1" stop-color="#1a5ddd"/>
+ </linearGradient>
+ <linearGradient id="upper" x1=".38" y1=".92" x2=".67" y2="0">
+  <stop stop-color="#f6ffff"/><stop offset=".25" stop-color="#c4ebff"/><stop offset="1" stop-color="#559eff"/>
+ </linearGradient>
+ <linearGradient id="fold" x1=".1" y1=".52" x2=".94" y2=".1">
+  <stop stop-color="#e2faff"/><stop offset=".44" stop-color="#73b4ff"/><stop offset=".8" stop-color="#387bef"/><stop offset="1" stop-color="#86dcff"/>
+ </linearGradient>
+ <linearGradient id="veil">
+  <stop stop-color="#ebf4ff"/><stop offset=".35" stop-color="#e4f1ff" stop-opacity=".8"/><stop offset=".63" stop-color="#cceaff" stop-opacity=".1"/><stop offset="1" stop-color="#cceaff" stop-opacity="0"/>
+ </linearGradient>
+ <linearGradient id="front" x1=".2" y1=".05" x2=".65" y2="1">
+  <stop stop-color="#49a0ff"/><stop offset=".48" stop-color="#9fe6ff"/><stop offset=".75" stop-color="#dff9ff"/><stop offset="1" stop-color="#bdd7ff"/>
+ </linearGradient>
+ <radialGradient id="shine"><stop stop-color="#fff"/><stop offset="1" stop-color="#f3faff" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="300" fill="url(#base)"/>
+<path fill="url(#upper)" d="M0 0H833C592 36 590 239 361 245S50 90 0 18Z"/>
+<path fill="url(#sheet)" d="M-30 0H732C533 56 498 277 259 183S60 42-30 20Z"/>
+<path fill="url(#rim)" d="M30 300C490 432 523 19 880-30H1200V300Z"/>
+<path fill="url(#fold)" d="M259 300C660 198 565-53 970-7S1220 131 1300 99V350H259Z"/>
+<path fill="url(#upper)" d="M427 370C721 206 677-140 1093-46C850-102 845 357 547 374Z"/>
+<path fill="url(#rim)" d="M566 319C858 240 835-126 1191-41L1257 331Z"/>
+<path fill="url(#front)" d="M606 353C1036 259 916-56 1332-31L1301 355Z"/>
+<path fill="url(#fold)" d="M756 323C1034 276 1064 38 1226 44V330Z"/>
+<path fill="url(#upper)" d="M876 342C1121 298 1105 133 1254 127V342Z"/>
+<ellipse fill="url(#shine)" cx="545" cy="322" rx="398" ry="164"/>
+<rect width="1200" height="300" fill="url(#veil)"/>
+</svg>

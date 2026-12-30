@@ -1,0 +1,24 @@
+[package]
+name = "weaponpaints"
+version = "2.0.0"
+edition = "2024"
+license = "GPL-3.0-only"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["macros","rt-multi-thread","net","signal","fs","sync","time"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio","tls-rustls-ring-webpki","mysql"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots","json","gzip"] }
+serde_json = "1"
+url = "2"
+rand = "0.8"
+sha2 = "0.10"
+flate2 = "1"
+dotenvy = "0.15"
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+
+[profile.dev]
+debug = 0
+[profile.release]
+strip = true

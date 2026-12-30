@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CS2 配装</title>
+  <link rel="icon" href="./assets/mark.svg">
+  <link rel="stylesheet" href="./assets/vendor/vuetify.min.css">
+  <link rel="stylesheet" href="./assets/vendor/mdi.css">
+  <link rel="stylesheet" href="./assets/studio.css?v=1">
+</head>
+<body>
+  <div id="app" v-cloak data-image-cdn="__WP_CDN__">
+    <v-app :theme="dark ? 'dark' : 'light'">
+      <header class="bar">
+        <div class="wrap bar-inner">
+          <a class="brand" href="./"><img src="./assets/mark.svg" alt="">CS2 配装</a>
+          <nav aria-label="装备分类">
+            <button v-for="tab in tabs" :key="tab.id" @click="setTab(tab.id)"
+              :aria-current="active.id === tab.id ? 'page' : null">
+              <v-icon :icon="tab.icon"></v-icon>{{ tab.label }}
+            </button>
+          </nav>
+          <div class="tools">
+            <button class="round" :aria-label="dark ? '切换浅色模式' : '切换深色模式'" @click="dark = !dark">
+              <v-icon :icon="dark ? 'mdi-white-balance-sunny' : 'mdi-weather-night'"></v-icon>
+            </button>
+            <template v-if="loaded">
+              <a v-if="!session.steamid" class="steam" href="./login"><v-icon icon="mdi-steam"></v-icon>Steam 登录</a>
+              <v-menu v-else location="bottom end" :offset="10">
+                <template #activator="{ props }">
+                  <button class="account" v-bind="props" aria-label="Steam 账户">
+                    <v-avatar size="33"><v-img v-if="session.steam_avatar" :src="session.steam_avatar">
+                      <template #error><v-icon icon="mdi-account"></v-icon></template>
+                    </v-img><v-icon v-else icon="mdi-account"></v-icon></v-avatar>
+                    <span>{{ session.steam_personaname || 'Steam 玩家' }}</span><v-icon icon="mdi-chevron-down"></v-icon>
+                  </button>
+                </template>
+                <div class="profile" :class="dark ? 'v-theme--dark' : 'v-theme--light'">
+                  <strong>{{ session.steam_personaname || 'Steam 玩家' }}</strong>
+                  <small>{{ session.steamid }}</small>
+                  <form method="post" action="./logout"><button type="submit">退出登录</button></form>
+                </div>
+              </v-menu>
+            </template>
+          </div>
+        </div>
+      </header>
+      <main class="wrap">
+        <div class="loading" v-if="!loaded" role="status">
+          <v-progress-circular color="primary" indeterminate></v-progress-circular>正在加载配装…
+        </div>
+        <template v-else>
+          <section class="feature" aria-label="精选皮肤" v-if="active.id === 'skins' && highlight"
+            :class="'slide-' + highlight.index" @keydown.left="step(-1)" @keydown.right="step(1)"
+            @touchstart.passive="startSwipe" @touchend.passive="finishSwipe">
+            <div class="feature-copy" :key="highlight.weapon.weapon_name" aria-live="polite">
+              <span class="eyebrow"><v-icon icon="mdi-creation"></v-icon>精选皮肤</span>
+              <h1>{{ highlight.weapon.weapon_defindex === 60 ? highlight.weapon.alias : highlight.weapon.name }} <i></i> {{ shortName(highlight.skin.name) }}</h1>
+              <button class="primary" @click="inspect(highlight)">查看皮肤<v-icon icon="mdi-chevron-right"></v-icon></button>
+            </div>
+            <button class="feature-art" @click="inspect(highlight)" :aria-label="highlight.skin.name">
+              <img :key="highlight.skin.image" :src="highlight.skin.image" alt="" fetchpriority="high">
+            </button>
+            <div class="dots">
+              <button v-for="(slideItem,i) in featured" :key="i" @click="slide=i"
+                :aria-pressed="slideItem === highlight" :aria-label="slideItem.skin.name"></button>
+            </div>
+            <div class="arrows" v-if="featured.length > 1">
+              <button @click="step(-1)" class="round" aria-label="上一个精选"><v-icon icon="mdi-chevron-left"></v-icon></button>
+              <button @click="step(1)" class="round" aria-label="下一个精选"><v-icon icon="mdi-chevron-right"></v-icon></button>
+            </div>
+          </section>
+          <section :aria-label="active.title" class="collection">
+            <div class="controls">
+              <h2>{{ active.title }}</h2>
+              <div class="teams" role="group" aria-label="切换阵营">
+                <button :aria-pressed="active.team.value === 'terrorists'" @click="active.team.value = 'terrorists'">
+                  <v-icon icon="mdi-star-circle"></v-icon>T 匪方</button>
+                <button :aria-pressed="active.team.value === 'counter-terrorists'" @click="active.team.value = 'counter-terrorists'">
+                  <v-icon icon="mdi-shield-star"></v-icon>CT 警方</button>
+              </div>
+              <label class="search">
+                <v-icon icon="mdi-magnify"></v-icon>
+                <input type="search" :placeholder="active.id === 'skins' ? '搜索武器' : '搜索' + active.label"
+                  :aria-label="'搜索' + active.title" v-model="active.search.value">
+              </label>
+            </div>
+            <div class="filters" v-if="active.id === 'skins'">
+              <div class="categories" role="group" aria-label="武器分类">
+                <button v-for="label in ['全部', ...Object.keys(groups)]" :key="label" :aria-pressed="group === label"
+                  @click="group = label">{{ label }}</button>
+              </div>
+              <button class="favorites" :aria-pressed="showHearts" @click="showHearts = !showHearts" title="此浏览器收藏的武器">
+                <v-icon :icon="showHearts ? 'mdi-heart' : 'mdi-heart-outline'"></v-icon>我的收藏
+              </button>
+            </div>
+            <div v-if="profileError" class="notice" role="alert">无法加载个人资料，请刷新后重试。</div>
+            <div v-if="loadError" class="notice" role="alert">{{ loadError }}
+              <button @click="loadPage(active.id)">重试</button>
+            </div>
+            <div v-if="catalogBusy && !modalSkin.open" class="loading"><v-progress-circular indeterminate color="primary"></v-progress-circular></div>
+            <div v-else-if="!(active.id === 'skins' ? weaponCards.length : otherItems.length)" class="loading">
+              <v-icon icon="mdi-magnify"></v-icon>{{ showHearts && !hearts.length && active.id === 'skins' ? '点按爱心，收藏常用武器' : '没有找到匹配的物品' }}
+              <button @click="clearFilters">清除筛选</button>
+            </div>
+            <div v-else-if="active.id === 'skins'" class="grid">
+              <article v-for="(card,i) in weaponCards" :key="card.id" class="tile">
+                <button class="tile-body" @click="inspect(card)">
+                  <span class="product">
+                    <img :src="card.skin?.image || card.weapon.image" :loading="i < 8 ? 'eager' : 'lazy'" alt=""
+                      @error.once="$event.target.src = card.weapon.image">
+                  </span>
+                  <span class="caption">
+                    <b>{{ card.weapon.name }}</b>
+                    <small><i :style="{background: card.skin?.rarity?.color}"></i>{{ card.detail }}</small>
+                  </span>
+                  <span class="action"><v-icon icon="mdi-chevron-right"></v-icon></span>
+                </button>
+                <span v-if="card.equipped" class="equipped"><v-icon icon="mdi-check"></v-icon>已装备</span>
+                <button class="heart" :aria-pressed="hearts.includes(card.id)" :aria-label="'收藏' + card.weapon.name" @click="toggleHeart(card.id)">
+                  <v-icon :icon="hearts.includes(card.id) ? 'mdi-heart' : 'mdi-heart-outline'"></v-icon>
+                </button>
+              </article>
+            </div>
+            <div v-else class="grid secondary-grid">
+              <button v-for="item in otherItems" :key="item.id" class="tile tile-body" :aria-pressed="item.selected"
+                @click="session.steamid ? item.choose() : moreInfo = item" :title="item.name">
+                <span class="product">
+                  <img v-if="item.image" loading="lazy" :src="item.image" alt="" @error.once="$event.target.src='./assets/empty.svg'">
+                  <v-icon v-else size="50" icon="mdi-restore"></v-icon>
+                </span>
+                <span v-if="item.selected" class="equipped"><v-icon icon="mdi-check"></v-icon>已装备</span>
+                <span class="caption"><b>{{ item.name }}</b></span>
+              </button>
+            </div>
+          </section>
+        </template>
+      </main>
+      <v-dialog v-for="d in dialogs" :key="d.kind" v-model="d.modal.open" max-width="1040" class="editor" :persistent="saving">
+        <div class="sheet" :class="dark ? 'v-theme--dark' : 'v-theme--light'">
+          <div class="sheet-head">
+            <h2>{{ d.kind === 'skin' ? d.modal.weapon_name : d.kind === 'sticker' ? '编辑贴纸' : '编辑挂件' }}</h2>
+            <span v-if="d.kind === 'skin'">{{ d.modal.team === 'terrorists' ? 'T 匪方' : 'CT 警方' }}</span>
+            <v-progress-circular v-if="catalogBusy" indeterminate size="18"></v-progress-circular>
+            <button class="round" aria-label="关闭" @click="d.close"><v-icon icon="mdi-close"></v-icon></button>
+          </div>
+          <div class="sheet-scroll">
+            <div class="config">
+              <div class="preview">
+                <img :key="d.modal[d.kind].image" :src="d.modal[d.kind].image" alt="" @error.once="$event.target.src='./assets/empty.svg'">
+                <strong>{{ d.modal[d.kind].name }}</strong>
+                <div class="slots" v-if="d.kind === 'skin' && !modalSkin.isKnife">
+                  <button v-for="(sticker,slot) in modalSkin.form.stickers" :key="slot" @click="openModalSticker(slot)" :aria-label="'贴纸 ' + (slot + 1)">
+                    <img v-if="sticker.image" :src="sticker.image" alt="">
+                    <span v-else-if="sticker.id != 0">#{{ sticker.id }}</span>
+                    <v-icon v-else icon="mdi-sticker-plus-outline"></v-icon>
+                  </button>
+                  <button aria-label="挂件" @click="openModalKeychain">
+                    <img v-if="modalSkin.form.keychain.image" :src="modalSkin.form.keychain.image" alt="">
+                    <v-icon v-else icon="mdi-key-chain"></v-icon>
+                  </button>
+                </div>
+              </div>
+              <div class="settings">
+                <label v-if="d.kind !== 'keychain'">磨损度
+                  <input type="number" step="any" min="0" max="1" v-model="d.modal.form.wear" @change="validateWear(d.kind)">
+                </label>
+                <label v-if="d.kind !== 'sticker'">图案模板
+                  <input type="number" min="0" max="1000" v-model="d.modal.form.seed" @change="validateSeed(d.kind)">
+                </label>
+                <template v-if="d.kind === 'skin'">
+                  <label>名称标签<input type="text" placeholder="未设置" maxlength="128" v-model="d.modal.form.name"></label>
+                  <label>StatTrak™ 击杀计数<input type="checkbox" role="switch" :true-value="1" :false-value="0" v-model="d.modal.form.stattrack"></label>
+                </template>
+              </div>
+            </div>
+            <p class="notice" v-if="d.kind === 'sticker' && stickerError">贴纸目录加载失败，请重新打开贴纸窗口重试。</p>
+            <label class="search">
+              <v-icon icon="mdi-magnify"></v-icon>
+              <input type="search" v-model="d.modal.search.input" @input="d.search" placeholder="搜索名称" aria-label="搜索名称">
+            </label>
+            <div class="picker">
+              <button v-for="item in d.results.value" :key="item.id" @click="d.select(item)"
+                :aria-pressed="isChosen(d,item)" :title="item.name">
+                <img loading="lazy" :src="item.image" alt="" @error.once="$event.target.src='./assets/empty.svg'">
+                <span>{{ shortName(item.name) }}</span>
+              </button>
+            </div>
+            <v-pagination v-if="d.modal.search.pages > 1" v-model="d.modal.search.page" :length="d.modal.search.pages"
+              :total-visible="mobile ? 4 : 7" density="comfortable" rounded="circle" active-color="primary"></v-pagination>
+          </div>
+          <div class="sheet-foot">
+            <small v-if="!session.steamid && d.kind === 'skin'">访客预览不会保存</small>
+            <button @click="d.close">取消</button>
+            <a v-if="!session.steamid && d.kind === 'skin'" class="steam" href="./login"><v-icon icon="mdi-steam"></v-icon>Steam 登录</a>
+            <button v-else class="primary" @click="d.save">{{ d.kind === 'skin' ? '保存配装' : '完成' }}</button>
+          </div>
+        </div>
+      </v-dialog>
+      <v-dialog v-model="moreInfo" max-width="360">
+        <div v-if="moreInfo" class="profile login-card" :class="dark ? 'v-theme--dark' : 'v-theme--light'">
+          <button class="round" @click="moreInfo=null" aria-label="关闭"><v-icon icon="mdi-close"></v-icon></button>
+          <img v-if="moreInfo.image" :src="moreInfo.image" alt="">
+          <h3>{{ moreInfo.name }}</h3>
+          <a href="./login" class="steam"><v-icon icon="mdi-steam"></v-icon>登录后装备</a>
+        </div>
+      </v-dialog>
+      <v-snackbar v-model="toast" :timeout="1800" rounded="pill">已保存配装</v-snackbar>
+      <v-snackbar v-model="saveError" color="error">保存失败，请检查登录状态和配装参数后重试。</v-snackbar>
+      <v-snackbar v-model="loginNeeded">请先使用 Steam 登录。</v-snackbar>
+      <v-overlay :model-value="saving" persistent class="align-center justify-center">
+        <v-progress-circular indeterminate></v-progress-circular>
+      </v-overlay>
+    </v-app>
+  </div>
+  <script src="./assets/vendor/vue.global.prod.js"></script>
+  <script src="./assets/vendor/vuetify.min.js"></script>
+  <script src="./assets/vendor/axios.min.js"></script>
+  <script src="./js/weapons.js?upd=cn1"></script>
+  <script src="./js/app.js?upd=studio1"></script>
+</body>
+</html>
